@@ -125,6 +125,75 @@
         .ph-slot-wrap:hover .ph-replace-btn { opacity:1; }
         .ph-replace-btn i { font-size:.7rem; }
 
+        /* ─── Multi-track music panel ─── */
+        .mu-track {
+            background:#f0fdf4; border:1.5px solid #bbf7d0; border-radius:11px;
+            padding:8px 9px; position:relative; transition:box-shadow .15s;
+        }
+        .mu-track:hover { box-shadow:0 3px 12px rgba(34,197,94,.15); }
+        .mu-track-hdr { display:flex; align-items:center; gap:5px; margin-bottom:5px; }
+        .mu-track-idx { font-size:.52rem; font-weight:900; color:#fff; background:#22c55e;
+            border-radius:4px; padding:1px 4px; flex-shrink:0; }
+        .mu-track-name { font-size:.61rem; font-weight:700; color:#14532d; flex:1; min-width:0;
+            overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .mu-track-dur  { font-size:.57rem; color:#16a34a; flex-shrink:0; font-weight:600; }
+        .mu-track-del  { width:20px; height:20px; border:none; background:none; color:#ef4444;
+            cursor:pointer; font-size:.6rem; flex-shrink:0; border-radius:5px;
+            display:flex; align-items:center; justify-content:center; }
+        .mu-track-del:hover { background:#fee2e2; }
+
+        /* Waveform + trim */
+        .mu-trim-wrap {
+            position:relative; height:42px; border-radius:7px; overflow:visible;
+            cursor:default; user-select:none; margin-bottom:3px;
+        }
+        .mu-wave-canvas { width:100%; height:42px; border-radius:7px; display:block; }
+        .mu-trim-hdl {
+            position:absolute; top:2px; bottom:2px; width:8px;
+            background:#fff; border-radius:3px; z-index:10; cursor:ew-resize; touch-action:none;
+            box-shadow:0 0 0 2px #16a34a, 0 2px 6px rgba(0,0,0,.25);
+            display:flex; align-items:center; justify-content:center;
+        }
+        .mu-trim-hdl::after { content:''; width:2px; height:14px; background:#16a34a; border-radius:1px; }
+        .mu-trim-hdl-l { transform:translateX(-50%); }
+        .mu-trim-hdl-r { transform:translateX(50%); }
+
+        .mu-trim-times { display:flex; justify-content:space-between; align-items:center;
+            font-size:.54rem; color:#64748b; margin-top:1px; padding:0 1px; }
+        .mu-trim-active-lbl { font-weight:800; color:#16a34a; }
+
+        .mu-track-ctrl { display:flex; align-items:center; gap:5px; margin-top:6px; }
+        .mu-vol-icon { color:#64748b; font-size:.58rem; flex-shrink:0; }
+        .mu-vol-slider { flex:1; height:3px; accent-color:#22c55e; cursor:pointer; }
+        .mu-preview-btn {
+            width:22px; height:22px; border:none; border-radius:50%;
+            background:#22c55e; color:#fff; cursor:pointer; font-size:.55rem;
+            display:flex; align-items:center; justify-content:center; flex-shrink:0;
+            transition:background .15s; flex-shrink:0;
+        }
+        .mu-preview-btn:hover  { background:#16a34a; }
+        .mu-preview-btn.mu-playing { background:#ef4444; }
+
+        /* Add-track drop zone */
+        .mu-add-zone {
+            border:2px dashed #bbf7d0; border-radius:9px; padding:9px 6px;
+            text-align:center; cursor:pointer; background:#f0fdf4;
+            transition:border-color .15s,background .15s;
+        }
+        .mu-add-zone:hover { border-color:#4ade80; background:#dcfce7; }
+        .mu-add-zone i { color:#4ade80; font-size:1.1rem; margin-bottom:2px; display:block; }
+        .mu-add-zone .mu-add-main { font-size:.63rem; font-weight:800; color:#15803d; }
+        .mu-add-zone .mu-add-sub  { font-size:.54rem; color:#86efac; }
+
+        /* Global music opts bar */
+        .mu-global-opts {
+            display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+            background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;
+            padding:5px 8px; margin-top:6px;
+        }
+        .mu-opt-lbl { font-size:.58rem; color:#475569; display:flex; align-items:center; gap:3px; cursor:pointer; }
+        .mu-track-total { font-size:.58rem; font-weight:700; color:#16a34a; margin-left:auto; }
+
         /* Motion cards (same shape as mode-card) */
         .motion-card {
             cursor:pointer; border:2px solid transparent;
@@ -1396,71 +1465,38 @@
     <!-- PANEL: Âm nhạc -->
     <div class="tab-panel" data-panel="music">
         <div class="s-block">
-            <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center justify-between mb-2">
                 <div class="s-title mb-0"><i class="fas fa-music text-green-500"></i> Nhạc nền</div>
-                <button id="music-toggle" class="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-full font-semibold transition-colors">
-                    <i class="fas fa-chevron-down" id="music-chevron"></i>
-                </button>
+                <span id="mu-total-lbl" class="text-[9px] font-bold text-green-600 hidden"></span>
             </div>
-            <p class="text-[9px] text-slate-400 mb-2">MP3, WAV, OGG, M4A được hỗ trợ</p>
-            <div id="music-drop" class="border-2 border-dashed border-slate-200 rounded-lg p-3 text-center cursor-pointer hover:border-green-400 hover:bg-green-50 transition-colors group">
-                <input type="file" id="music-input" accept="audio/*" class="hidden">
-                <i class="fas fa-file-audio text-xl text-slate-300 group-hover:text-green-500 transition-colors mb-0.5"></i>
-                <p class="text-xs font-semibold text-slate-500 group-hover:text-green-600">Click để chọn nhạc</p>
+
+            <!-- Drop zone / add button -->
+            <div class="mu-add-zone" id="mu-add-zone">
+                <input type="file" id="music-input" accept="audio/*" multiple class="hidden">
+                <i class="fas fa-file-audio"></i>
+                <p class="mu-add-main">Kéo thả hoặc click để thêm nhạc</p>
+                <p class="mu-add-sub">MP3 · WAV · OGG · M4A · Có thể thêm nhiều bài</p>
             </div>
-            <div id="music-bar" class="mt-2.5 collapsible collapsed">
-                <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                    <div class="flex items-center gap-2 mb-2.5">
-                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
-                            <i class="fas fa-music text-green-500 text-xs"></i>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <p id="music-name" class="text-xs font-bold text-slate-700 truncate">—</p>
-                            <p id="music-duration" class="text-[10px] text-slate-400">0:00</p>
-                        </div>
-                        <div id="visualizer" class="flex items-end gap-0.5 h-5">
-                            <div class="vis-bar paused" style="height:12px"></div>
-                            <div class="vis-bar paused" style="height:16px"></div>
-                            <div class="vis-bar paused" style="height:10px"></div>
-                            <div class="vis-bar paused" style="height:14px"></div>
-                            <div class="vis-bar paused" style="height:12px"></div>
-                        </div>
-                    </div>
-                    <div class="mb-2.5">
-                        <div class="flex justify-between text-[10px] text-slate-400 mb-1">
-                            <span id="music-current">0:00</span><span id="music-total">0:00</span>
-                        </div>
-                        <input type="range" id="music-seek" class="w-full h-1.5" min="0" max="100" value="0">
-                    </div>
-                    <div class="flex items-center justify-between gap-2 mb-2.5">
-                        <button id="music-play" class="w-8 h-8 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center transition-colors shadow">
-                            <i class="fas fa-play text-xs" id="music-play-icon"></i>
-                        </button>
-                        <button id="music-stop-btn" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors">
-                            <i class="fas fa-stop text-xs"></i>
-                        </button>
-                        <div class="flex items-center gap-1.5 flex-1 ml-1">
-                            <i class="fas fa-volume-down text-slate-400 text-[10px]"></i>
-                            <input type="range" id="music-volume" class="flex-1 h-1.5" min="0" max="1" step="0.01" value="0.8">
-                            <i class="fas fa-volume-up text-slate-400 text-[10px]"></i>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2.5 text-[10px]">
-                        <label class="flex items-center gap-1 cursor-pointer">
-                            <input type="checkbox" id="music-loop" class="accent-green-500" checked>
-                            <span class="text-slate-600 font-medium">Lặp lại</span>
-                        </label>
-                        <label class="flex items-center gap-1 cursor-pointer">
-                            <input type="checkbox" id="music-fade" class="accent-green-500" checked>
-                            <span class="text-slate-600 font-medium">Fade in/out</span>
-                        </label>
-                        <button id="music-remove" class="ml-auto text-red-400 hover:text-red-600 transition-colors">
-                            <i class="fas fa-trash-alt"></i> Xóa
-                        </button>
-                    </div>
-                </div>
+
+            <!-- Track list (dynamically rendered) -->
+            <div id="mu-track-list" class="space-y-2 mt-2"></div>
+
+            <!-- Global options -->
+            <div class="mu-global-opts mt-2" id="mu-global-opts" style="display:none">
+                <label class="mu-opt-lbl">
+                    <input type="checkbox" id="music-fade" class="accent-green-500" checked>
+                    <span>Fade in/out</span>
+                </label>
+                <label class="mu-opt-lbl">
+                    <input type="checkbox" id="music-loop-last" class="accent-green-500">
+                    <span>Lặp bài cuối</span>
+                </label>
+                <span class="mu-track-total" id="mu-tracks-total-dur">—</span>
             </div>
         </div>
+        <!-- Hidden stubs kept for legacy JS compatibility -->
+        <input type="range" id="music-volume" min="0" max="1" step="0.01" value="0.8" class="hidden">
+        <input type="checkbox" id="music-loop" class="hidden" checked>
     </div>
 
     <!-- PANEL: Cài đặt -->
@@ -4069,110 +4105,427 @@ orientBtns.forEach(btn => {
 });
 
 /* ══════════════════════════════════════════════════
-   MUSIC – UPLOAD & CONTROLS
+   MUSIC – MULTI-TRACK SYSTEM
+   Each track: { url, name, duration, trimStart, trimEnd, vol, element, waveData }
 ══════════════════════════════════════════════════ */
-musicToggle.addEventListener('click', () => {
-    musicBar.classList.toggle('collapsed');
-    musicChevron.className = musicBar.classList.contains('collapsed')
-        ? 'fas fa-chevron-down' : 'fas fa-chevron-up';
-});
 
-musicDrop.addEventListener('click', () => musicInput.click());
-musicDrop.addEventListener('dragover', e => {
-    e.preventDefault(); musicDrop.classList.add('border-green-400','bg-green-50');
-});
-musicDrop.addEventListener('dragleave', () =>
-    musicDrop.classList.remove('border-green-400','bg-green-50'));
-musicDrop.addEventListener('drop', e => {
-    e.preventDefault(); musicDrop.classList.remove('border-green-400','bg-green-50');
-    if (e.dataTransfer.files[0]) handleMusicFile(e.dataTransfer.files[0]);
-});
-musicInput.addEventListener('change', e => {
-    if (e.target.files[0]) handleMusicFile(e.target.files[0]);
-    musicInput.value = '';
-});
+const musicTracks = [];           // multi-track array
+let   muPreviewIdx = -1;          // which track is previewing
+let   muExportCtx  = null;        // AudioContext used during video export
 
-function handleMusicFile(file) {
-    if (!file.type.startsWith('audio/')) { showToast('Vui lòng chọn file âm thanh!', true); return; }
-    if (audioEl) { audioEl.pause(); audioEl.src = ''; }
-    if (musicFileUrl) URL.revokeObjectURL(musicFileUrl);
+/* ── Helper: format seconds ── */
+function fmtT(s) {
+    s = Math.max(0, s);
+    const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+    return `${m}:${sec.toString().padStart(2,'0')}`;
+}
 
-    musicFileUrl   = URL.createObjectURL(file);
-    audioEl        = new Audio(musicFileUrl);
-    audioEl.loop   = musicLoop.checked;
-    audioEl.volume = parseFloat(musicVolume.value);
+/* ── Extract downsampled waveform (80 bars) ── */
+function extractWave(buffer, n = 80) {
+    const data = buffer.getChannelData(0);
+    const block = Math.floor(data.length / n);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+        let s = 0;
+        const st = i * block;
+        for (let j = 0; j < block; j++) s += Math.abs(data[st + j]);
+        out.push(s / block);
+    }
+    const max = Math.max(...out, 1e-6);
+    return out.map(v => v / max);
+}
 
-    audioEl.addEventListener('loadedmetadata', () => {
-        musicName.textContent  = file.name;
-        musicDurEl.textContent = formatTime(audioEl.duration);
-        musicTotal.textContent = formatTime(audioEl.duration);
-        musicSeek.max          = audioEl.duration;
-    });
-    audioEl.addEventListener('timeupdate', () => {
-        if (!audioEl.seeking) {
-            musicCurrent.textContent = formatTime(audioEl.currentTime);
-            musicSeek.value          = audioEl.currentTime;
+/* ── Draw waveform canvas ── */
+function drawWaveCanvas(canvas, track) {
+    const W = canvas.width || canvas.clientWidth || 260;
+    const H = 42;
+    canvas.width  = W;
+    canvas.height = H;
+    const c = canvas.getContext('2d');
+    const wave = track.waveData;
+    const n    = wave ? wave.length : 0;
+    const dur  = track.duration || 1;
+    const ts   = track.trimStart / dur;
+    const te   = track.trimEnd   / dur;
+
+    // Background
+    c.fillStyle = '#dcfce7'; c.fillRect(0,0,W,H);
+
+    if (n > 0) {
+        const barW = W / n;
+        for (let i = 0; i < n; i++) {
+            const frac = i / n;
+            const active = frac >= ts && frac <= te;
+            const bh = Math.max(2, wave[i] * H * 0.85);
+            const by = (H - bh) / 2;
+            c.fillStyle = active ? '#16a34a' : 'rgba(22,163,74,.22)';
+            c.fillRect(i * barW + 0.5, by, Math.max(1, barW - 1), bh);
         }
+    } else {
+        // Placeholder bars
+        const barW = W / 40;
+        for (let i = 0; i < 40; i++) {
+            const bh = (Math.sin(i * 0.6) * 0.3 + 0.5) * H * 0.7;
+            c.fillStyle = 'rgba(22,163,74,.25)';
+            c.fillRect(i * barW + 0.5, (H - bh)/2, barW - 1, bh);
+        }
+    }
+
+    // Masked-out regions (trimmed)
+    if (ts > 0) {
+        c.fillStyle = 'rgba(0,0,0,.32)';
+        c.fillRect(0, 0, ts * W, H);
+    }
+    if (te < 1) {
+        c.fillStyle = 'rgba(0,0,0,.32)';
+        c.fillRect(te * W, 0, W - te * W, H);
+    }
+}
+
+/* ── Render a single track card into the list ── */
+function renderMusicTrack(track, idx) {
+    const dur = track.duration;
+    const W   = 260; // canvas logical width (will be overridden by clientWidth)
+
+    const card = document.createElement('div');
+    card.className = 'mu-track';
+    card.dataset.muIdx = idx;
+
+    card.innerHTML = `
+      <div class="mu-track-hdr">
+        <span class="mu-track-idx">${idx+1}</span>
+        <span class="mu-track-name" title="${track.name}">${track.name}</span>
+        <span class="mu-track-dur">${fmtT(dur)}</span>
+        <button class="mu-track-del" title="Xóa bài này"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="mu-trim-wrap" style="touch-action:none">
+        <canvas class="mu-wave-canvas"></canvas>
+        <div class="mu-trim-hdl mu-trim-hdl-l" style="left:0%"></div>
+        <div class="mu-trim-hdl mu-trim-hdl-r" style="left:100%"></div>
+      </div>
+      <div class="mu-trim-times">
+        <span class="mu-ts-lbl">${fmtT(track.trimStart)}</span>
+        <span class="mu-trim-active-lbl">${fmtT(track.trimEnd - track.trimStart)}</span>
+        <span class="mu-te-lbl">${fmtT(track.trimEnd)}</span>
+      </div>
+      <div class="mu-track-ctrl">
+        <i class="mu-vol-icon fas fa-volume-down"></i>
+        <input type="range" class="mu-vol-slider" min="0" max="1" step="0.01" value="${track.vol}">
+        <i class="mu-vol-icon fas fa-volume-up"></i>
+        <button class="mu-preview-btn${muPreviewIdx===idx?' mu-playing':''}" title="Nghe thử">
+          <i class="fas fa-${muPreviewIdx===idx?'stop':'play'}"></i>
+        </button>
+      </div>`;
+
+    const canvas   = card.querySelector('.mu-wave-canvas');
+    const hdlL     = card.querySelector('.mu-trim-hdl-l');
+    const hdlR     = card.querySelector('.mu-trim-hdl-r');
+    const tsLbl    = card.querySelector('.mu-ts-lbl');
+    const teLbl    = card.querySelector('.mu-te-lbl');
+    const actLbl   = card.querySelector('.mu-trim-active-lbl');
+    const volSlider= card.querySelector('.mu-vol-slider');
+    const prevBtn  = card.querySelector('.mu-preview-btn');
+    const delBtn   = card.querySelector('.mu-track-del');
+
+    /* Sync handle positions */
+    function syncHandles() {
+        const fL = track.trimStart / (track.duration || 1);
+        const fR = track.trimEnd   / (track.duration || 1);
+        hdlL.style.left = `${fL * 100}%`;
+        hdlR.style.left = `${fR * 100}%`;
+        tsLbl.textContent  = fmtT(track.trimStart);
+        teLbl.textContent  = fmtT(track.trimEnd);
+        actLbl.textContent = fmtT(track.trimEnd - track.trimStart);
+    }
+
+    /* Draw waveform once canvas has real width */
+    requestAnimationFrame(() => {
+        const realW = canvas.parentElement?.clientWidth || 240;
+        canvas.width = realW; canvas.height = 42;
+        drawWaveCanvas(canvas, track);
+        syncHandles();
     });
-    audioEl.addEventListener('ended', () => setPlayState(false));
 
-    musicBar.classList.remove('collapsed');
-    musicChevron.className = 'fas fa-chevron-up';
-    showToast(`Đã tải nhạc: ${file.name}`);
+    /* Trim handle drag */
+    let dragging = null;
+    function startDrag(e, side) {
+        e.preventDefault();
+        dragging = side;
+        window.addEventListener('pointermove', onDrag);
+        window.addEventListener('pointerup', stopDrag);
+    }
+    function onDrag(e) {
+        if (!dragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const sec  = frac * (track.duration || 1);
+        const MIN_TRIM = 0.5;
+        if (dragging === 'l') {
+            track.trimStart = Math.min(sec, track.trimEnd - MIN_TRIM);
+        } else {
+            track.trimEnd = Math.max(sec, track.trimStart + MIN_TRIM);
+        }
+        drawWaveCanvas(canvas, track);
+        syncHandles();
+        updateMusicTotals();
+    }
+    function stopDrag() {
+        dragging = null;
+        window.removeEventListener('pointermove', onDrag);
+        window.removeEventListener('pointerup', stopDrag);
+    }
+
+    hdlL.addEventListener('pointerdown', e => startDrag(e, 'l'));
+    hdlR.addEventListener('pointerdown', e => startDrag(e, 'r'));
+
+    /* Also allow dragging on the canvas itself to set trim region */
+    let waveStartFrac = null;
+    canvas.addEventListener('pointerdown', e => {
+        const rect = canvas.getBoundingClientRect();
+        waveStartFrac = (e.clientX - rect.left) / rect.width;
+        window.addEventListener('pointermove', onWaveDrag);
+        window.addEventListener('pointerup', stopWaveDrag);
+    });
+    function onWaveDrag(e) {
+        const rect = canvas.getBoundingClientRect();
+        const curFrac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const f1 = Math.min(waveStartFrac, curFrac);
+        const f2 = Math.max(waveStartFrac, curFrac);
+        const dur = track.duration || 1;
+        if (f2 - f1 > 0.01) {
+            track.trimStart = f1 * dur;
+            track.trimEnd   = f2 * dur;
+            drawWaveCanvas(canvas, track);
+            syncHandles();
+            updateMusicTotals();
+        }
+    }
+    function stopWaveDrag() {
+        waveStartFrac = null;
+        window.removeEventListener('pointermove', onWaveDrag);
+        window.removeEventListener('pointerup', stopWaveDrag);
+    }
+
+    /* Volume */
+    volSlider.addEventListener('input', () => {
+        track.vol = parseFloat(volSlider.value);
+        if (track.element) track.element.volume = track.vol;
+    });
+
+    /* Preview */
+    prevBtn.addEventListener('click', () => {
+        if (muPreviewIdx === idx) {
+            // Stop
+            if (track.element) { track.element.pause(); track.element.currentTime = track.trimStart; }
+            muPreviewIdx = -1;
+        } else {
+            // Stop any currently previewing
+            if (muPreviewIdx >= 0 && musicTracks[muPreviewIdx]?.element) {
+                musicTracks[muPreviewIdx].element.pause();
+                musicTracks[muPreviewIdx].element.currentTime = musicTracks[muPreviewIdx].trimStart;
+            }
+            muPreviewIdx = idx;
+            const el = track.element;
+            if (el) {
+                el.currentTime = track.trimStart;
+                el.volume = track.vol;
+                el.play().catch(()=>{});
+                // Stop at trimEnd
+                const stopCheck = setInterval(() => {
+                    if (!el || el.currentTime >= track.trimEnd || el.paused) {
+                        clearInterval(stopCheck);
+                        el.pause();
+                        muPreviewIdx = -1;
+                        renderMusicTracks(); // refresh UI
+                    }
+                }, 100);
+            }
+        }
+        renderMusicTracks();
+    });
+
+    /* Delete */
+    delBtn.addEventListener('click', () => {
+        if (muPreviewIdx === idx) {
+            if (track.element) track.element.pause();
+            muPreviewIdx = -1;
+        } else if (muPreviewIdx > idx) {
+            muPreviewIdx--;
+        }
+        if (track.url) URL.revokeObjectURL(track.url);
+        musicTracks.splice(idx, 1);
+        renderMusicTracks();
+        updateMusicTotals();
+        showToast('Đã xóa bài nhạc');
+    });
+
+    return card;
 }
 
-function setPlayState(playing) {
-    musicPlayIcon.className = playing ? 'fas fa-pause text-xs' : 'fas fa-play text-xs';
-    visiBars.forEach(b => b.classList.toggle('paused', !playing));
+/* ── Render all track cards ── */
+function renderMusicTracks() {
+    const list = $('mu-track-list');
+    if (!list) return;
+    list.innerHTML = '';
+    musicTracks.forEach((t, i) => list.appendChild(renderMusicTrack(t, i)));
+
+    const globalOpts = $('mu-global-opts');
+    if (globalOpts) globalOpts.style.display = musicTracks.length ? 'flex' : 'none';
+    updateMusicTotals();
+
+    // Keep legacy audioEl / musicFileUrl pointing at first track for backward compat
+    if (musicTracks.length > 0) {
+        audioEl      = musicTracks[0].element;
+        musicFileUrl = musicTracks[0].url;
+    } else {
+        audioEl = null; musicFileUrl = null;
+    }
 }
 
-musicPlayBtn.addEventListener('click', () => {
-    if (!audioEl) { showToast('Chưa có file nhạc!', true); return; }
-    if (audioEl.paused) { audioEl.play(); setPlayState(true); }
-    else                { audioEl.pause(); setPlayState(false); }
-});
-musicStopBtn.addEventListener('click', () => {
-    if (!audioEl) return;
-    audioEl.pause(); audioEl.currentTime = 0; setPlayState(false);
-});
-musicSeek.addEventListener('input', () => {
-    if (audioEl) audioEl.currentTime = parseFloat(musicSeek.value);
-});
-musicVolume.addEventListener('input', () => {
-    if (audioEl) audioEl.volume = parseFloat(musicVolume.value);
-    if (gainNode) gainNode.gain.value = parseFloat(musicVolume.value);
-});
-musicLoop.addEventListener('change', () => {
-    if (audioEl) audioEl.loop = musicLoop.checked;
-});
-musicRemove.addEventListener('click', () => {
-    if (audioEl) { audioEl.pause(); audioEl.src = ''; audioEl = null; }
-    if (musicFileUrl) { URL.revokeObjectURL(musicFileUrl); musicFileUrl = null; }
-    ['music-name','music-duration','music-current','music-total']
-        .forEach(id => $(id).textContent = '—');
-    musicSeek.value = 0;
-    setPlayState(false);
-    musicBar.classList.add('collapsed');
-    musicChevron.className = 'fas fa-chevron-down';
-    if (audioCtx) { audioCtx.close(); audioCtx=null; audioSrc=null; audioDest=null; gainNode=null; }
-    showToast('Đã xóa nhạc nền');
-});
+/* ── Update total duration label ── */
+function updateMusicTotals() {
+    const total = musicTracks.reduce((s, t) => s + (t.trimEnd - t.trimStart), 0);
+    const lbl   = $('mu-tracks-total-dur');
+    const hdr   = $('mu-total-lbl');
+    if (lbl) lbl.textContent = `Tổng nhạc: ${fmtT(total)}`;
+    if (hdr) {
+        hdr.textContent = `${musicTracks.length} bài · ${fmtT(total)}`;
+        hdr.classList.toggle('hidden', musicTracks.length === 0);
+    }
+}
 
-function buildAudioGraph() {
-    if (!audioEl || !musicFileUrl) return null;
-    if (audioCtx && audioDest) return audioDest.stream;
+/* ── Add a music file ── */
+async function addMusicFile(file) {
+    if (!file.type.startsWith('audio/')) { showToast('Chọn file âm thanh!', true); return; }
+    const url = URL.createObjectURL(file);
+    const el  = new Audio(url);
+    el.preload = 'metadata';
+
+    await new Promise(res => {
+        el.addEventListener('loadedmetadata', res, { once:true });
+        el.addEventListener('error', res, { once:true });
+        setTimeout(res, 3000); // timeout fallback
+    });
+
+    const dur = el.duration || 0;
+    const track = { url, name: file.name, duration: dur, trimStart: 0, trimEnd: dur, vol: 0.8, element: el, waveData: null };
+    musicTracks.push(track);
+    renderMusicTracks();
+    showToast(`🎵 Đã thêm: ${file.name}`);
+
+    // Decode waveform async (non-blocking)
     try {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        gainNode = audioCtx.createGain();
-        gainNode.gain.value = parseFloat(musicVolume.value);
-        audioSrc = audioCtx.createMediaElementSource(audioEl);
-        audioDest = audioCtx.createMediaStreamDestination();
-        audioSrc.connect(gainNode);
-        gainNode.connect(audioDest);
-        gainNode.connect(audioCtx.destination);
-        return audioDest.stream;
-    } catch(e) { console.warn('AudioContext error', e); return null; }
+        const ab  = await file.arrayBuffer();
+        const tmp = new (window.AudioContext || window.webkitAudioContext)();
+        const buf = await tmp.decodeAudioData(ab.slice(0));
+        tmp.close();
+        track.waveData = extractWave(buf, 80);
+        // Redraw the canvas for this track
+        const idx  = musicTracks.indexOf(track);
+        const card = $('mu-track-list')?.children[idx];
+        if (card) {
+            const cv = card.querySelector('.mu-wave-canvas');
+            if (cv) { cv.width = cv.clientWidth || 240; drawWaveCanvas(cv, track); }
+        }
+    } catch(e) { /* waveform optional */ }
 }
+
+/* ── Drop zone / file input ── */
+const muAddZone  = $('mu-add-zone');
+const muInput    = $('music-input');
+if (muAddZone) {
+    muAddZone.addEventListener('click', () => muInput?.click());
+    muAddZone.addEventListener('dragover', e => {
+        e.preventDefault(); muAddZone.classList.add('border-green-400','bg-green-100');
+    });
+    muAddZone.addEventListener('dragleave', () =>
+        muAddZone.classList.remove('border-green-400','bg-green-100'));
+    muAddZone.addEventListener('drop', e => {
+        e.preventDefault(); muAddZone.classList.remove('border-green-400','bg-green-100');
+        Array.from(e.dataTransfer.files).forEach(f => addMusicFile(f));
+    });
+}
+if (muInput) {
+    muInput.addEventListener('change', e => {
+        Array.from(e.target.files).forEach(f => addMusicFile(f));
+        muInput.value = '';
+    });
+}
+
+/* ── Legacy setPlayState (stub for backward compat) ── */
+function setPlayState(playing) {
+    // No-op in new multi-track system (UI managed per-track)
+}
+
+/* ── buildAudioGraph: multi-track version using AudioBufferSourceNode ── */
+async function buildAudioGraphMulti(totalDurSec, fadeEnabled) {
+    if (!musicTracks.length) return null;
+    try {
+        if (muExportCtx) { try { muExportCtx.close(); } catch(e){} }
+        muExportCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const dest  = muExportCtx.createMediaStreamDestination();
+        const master = muExportCtx.createGain();
+        master.gain.value = 1;
+        master.connect(dest);
+        master.connect(muExportCtx.destination);
+
+        let when = 0;
+        const loopLast = $('music-loop-last')?.checked || false;
+        const tracks = [...musicTracks];
+
+        const decodeTrack = async (track) => {
+            try {
+                const resp = await fetch(track.url);
+                const ab   = await resp.arrayBuffer();
+                return await muExportCtx.decodeAudioData(ab);
+            } catch(e) { return null; }
+        };
+
+        // If loop-last is on and total duration of all tracks < totalDurSec,
+        // we'll repeat the last track as needed
+        const schedule = async (track, startWhen, trimStart, trimEnd, vol) => {
+            const buf = await decodeTrack(track);
+            if (!buf) return 0;
+            const dur = trimEnd - trimStart;
+            const src = muExportCtx.createBufferSource();
+            src.buffer = buf;
+            const gn = muExportCtx.createGain();
+            gn.gain.value = vol;
+            src.connect(gn); gn.connect(master);
+            src.start(muExportCtx.currentTime + startWhen, trimStart, dur);
+            return dur;
+        };
+
+        // Schedule all tracks in order
+        for (let i = 0; i < tracks.length; i++) {
+            const t    = tracks[i];
+            const dur  = await schedule(t, when, t.trimStart, t.trimEnd, t.vol);
+            when += dur;
+            if (when >= totalDurSec) break;
+        }
+
+        // Loop last track if needed
+        if (loopLast && musicTracks.length > 0 && when < totalDurSec) {
+            const last = musicTracks[musicTracks.length - 1];
+            while (when < totalDurSec) {
+                const dur = await schedule(last, when, last.trimStart, last.trimEnd, last.vol);
+                if (dur <= 0) break;
+                when += dur;
+            }
+        }
+
+        // Fade in
+        if (fadeEnabled) {
+            master.gain.setValueAtTime(0, muExportCtx.currentTime);
+            master.gain.linearRampToValueAtTime(1, muExportCtx.currentTime + 1.2);
+        }
+
+        return { stream: dest.stream, ctx: muExportCtx, gainNode: master };
+    } catch(e) { console.warn('buildAudioGraphMulti error', e); return null; }
+}
+
+/* ── Stub old buildAudioGraph for anything still calling it ── */
+function buildAudioGraph() { return null; }
 
 /* ══════════════════════════════════════════════════
    PER-ITEM DURATION & MEDIA TIMELINE
@@ -4934,16 +5287,15 @@ generateBtn.addEventListener('click', async () => {
         // ── Media stream ──
         const videoStream = canvas.captureStream(60);
         let finalStream   = videoStream;
-        if (audioEl && musicFileUrl) {
-            const aStream = buildAudioGraph();
-            if (aStream) {
+        let _exportAudioResult = null;
+        if (musicTracks.length > 0) {
+            const fadeOn = document.getElementById('music-fade')?.checked ?? true;
+            _exportAudioResult = await buildAudioGraphMulti(grandTotal / 1000, fadeOn);
+            if (_exportAudioResult) {
                 finalStream = new MediaStream([
                     ...videoStream.getVideoTracks(),
-                    ...aStream.getAudioTracks()
+                    ..._exportAudioResult.stream.getAudioTracks()
                 ]);
-                audioEl.currentTime = 0;
-                audioEl.volume = parseFloat(musicVolume.value);
-                audioEl.play().catch(()=>{});
             }
         }
 
@@ -4961,7 +5313,7 @@ generateBtn.addEventListener('click', async () => {
         recorder.ondataavailable = e => { if (e.data?.size>0) chunks.push(e.data); };
 
         recorder.onstop = () => {
-            if (audioEl) { audioEl.pause(); audioEl.currentTime=0; setPlayState(false); }
+            if (muExportCtx) { try { muExportCtx.close(); } catch(e){} muExportCtx = null; }
             const blob = new Blob(chunks, { type:mimeType });
             currentVideoUrl = URL.createObjectURL(blob);
 
@@ -5015,9 +5367,10 @@ generateBtn.addEventListener('click', async () => {
                 const mainElapsedFinal = (elapsed - introDurMs) / 1000;
                 if (activeEntries.length)
                     renderTextEntriesAtTime(ctx, mainElapsedFinal, W, H, activeEntries);
-                if (gainNode && musicFade.checked) {
-                    gainNode.gain.setValueAtTime(gainNode.gain.value, audioCtx.currentTime);
-                    gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.8);
+                if (_exportAudioResult && document.getElementById('music-fade')?.checked) {
+                    const g = _exportAudioResult.gainNode;
+                    g.gain.setValueAtTime(g.gain.value, muExportCtx.currentTime);
+                    g.gain.linearRampToValueAtTime(0, muExportCtx.currentTime + 0.8);
                 }
                 setTimeout(() => recorder.stop(), 300);
                 return;
@@ -5083,10 +5436,7 @@ generateBtn.addEventListener('click', async () => {
             if (isRecording) requestAnimationFrame(renderFrame);
         }
 
-        if (gainNode && musicFade.checked) {
-            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
-            gainNode.gain.linearRampToValueAtTime(parseFloat(musicVolume.value), audioCtx.currentTime+1.5);
-        }
+        // Fade-in is already handled inside buildAudioGraphMulti when fadeEnabled=true
 
         requestAnimationFrame(renderFrame);
 
@@ -5098,7 +5448,7 @@ generateBtn.addEventListener('click', async () => {
         generatingUi.classList.add('hidden');
         if (txtRenderLbl) txtRenderLbl.classList.add('hidden');
         emptyState.classList.remove('hidden');
-        if (audioEl) { audioEl.pause(); audioEl.currentTime=0; setPlayState(false); }
+        if (muExportCtx) { try { muExportCtx.close(); } catch(e){} muExportCtx = null; }
     }
 });
 
