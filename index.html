@@ -366,6 +366,18 @@
         #player-container.landscape-mode {
             aspect-ratio: 16/9;
         }
+        #player-container.a4-mode {
+            aspect-ratio: 210/297 !important;
+            max-height: 70vh;
+            width: auto !important;
+            margin: 0 auto;
+        }
+        #player-container.square-mode {
+            aspect-ratio: 1/1 !important;
+            max-height: 60vh;
+            width: auto !important;
+            margin: 0 auto;
+        }
 
         /* ─── Orientation toggle buttons ─── */
         .orient-btn {
@@ -830,6 +842,14 @@
             height:100%!important; width:auto!important;
             aspect-ratio:9/16!important; max-height:100%; max-width:100%; margin:0 auto;
         }
+        #app-center #player-container.a4-mode {
+            height:100%!important; width:auto!important;
+            aspect-ratio:210/297!important; max-height:100%; max-width:100%; margin:0 auto;
+        }
+        #app-center #player-container.square-mode {
+            height:100%!important; width:auto!important;
+            aspect-ratio:1/1!important; max-height:100%; max-width:100%; margin:0 auto;
+        }
 
         /* ── Bottom timeline ── */
         #app-timeline {
@@ -858,6 +878,42 @@
         }
         .orient-btn .ob-label { color:#c4cfe0; font-size:.6rem; font-weight:700; }
         .orient-btn .ob-sub   { color:#64748b; font-size:.55rem; }
+
+        /* ── Title template picker ── */
+        .ttpl-card {
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: border-color .18s, transform .15s, box-shadow .18s;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        .ttpl-card:hover {
+            border-color: #a78bfa;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 14px rgba(99,102,241,.25);
+        }
+        .ttpl-preview {
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 11px;
+            letter-spacing: .04em;
+            text-shadow: 0 0 8px currentColor, 0 1px 3px rgba(0,0,0,.6);
+            padding: 0 6px;
+            text-align: center;
+        }
+        .ttpl-label {
+            font-size: 8.5px;
+            font-weight: 700;
+            text-align: center;
+            padding: 3px 4px 4px;
+            background: #f8f7ff;
+            color: #5b4fcf;
+            border-top: 1px solid #ede9fe;
+        }
 
         /* compact text entries */
         #txt-entries-list { max-height:160px; }
@@ -1408,6 +1464,17 @@
                 </select>
             </div>
         </div>
+        <!-- ── Title template picker ── -->
+        <div class="px-3 pt-2 pb-2 border-b border-slate-100">
+            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                <i class="fas fa-magic text-purple-400 mr-1"></i>Mẫu tiêu đề ấn tượng
+            </p>
+            <div class="grid grid-cols-4 gap-1.5" id="title-tpl-grid">
+                <!-- cards injected by JS -->
+            </div>
+            <p class="text-[8px] text-slate-400 mt-1.5"><i class="fas fa-info-circle mr-0.5"></i>Nhấn để chèn tiêu đề vào đầu video · Sửa nội dung bên dưới</p>
+        </div>
+
         <div class="px-3 pt-2 pb-2">
             <div class="flex items-center justify-between mb-1.5">
                 <div class="flex items-center gap-1.5">
@@ -1521,6 +1588,24 @@
                     </div>
                     <p class="ob-label">Dọc</p>
                     <p class="ob-sub">9:16 · TikTok</p>
+                </button>
+                <button class="orient-btn rounded-lg p-2 text-center" data-orient="a4">
+                    <div class="w-full h-6 rounded mb-1 flex items-center justify-center" style="background:rgba(16,185,129,.1)">
+                        <div class="w-5 h-7 border-2 border-emerald-400 rounded-sm flex items-center justify-center" style="background:rgba(16,185,129,.15)">
+                            <i class="fas fa-file-alt text-emerald-500 text-[9px]"></i>
+                        </div>
+                    </div>
+                    <p class="ob-label">A4</p>
+                    <p class="ob-sub">1:√2 · In ấn</p>
+                </button>
+                <button class="orient-btn rounded-lg p-2 text-center" data-orient="square">
+                    <div class="w-full h-6 rounded mb-1 flex items-center justify-center" style="background:rgba(245,158,11,.1)">
+                        <div class="w-6 h-6 border-2 border-amber-400 rounded flex items-center justify-center" style="background:rgba(245,158,11,.15)">
+                            <i class="fas fa-square text-amber-500 text-[9px]"></i>
+                        </div>
+                    </div>
+                    <p class="ob-label">Vuông</p>
+                    <p class="ob-sub">1:1 · Instagram</p>
                 </button>
             </div>
             <p id="orient-hint" class="text-[9px] text-indigo-400 font-medium">
@@ -2890,20 +2975,14 @@ function applyTemplate(tpl) {
 
     // Apply global settings
     $('duration').value = tpl.durPerPhoto;
-    videoOrientation = tpl.orientation === 'portrait' ? 'portrait' : 'landscape';
+    videoOrientation = ['portrait','a4','square'].includes(tpl.orientation) ? tpl.orientation : 'landscape';
     $('resolution').value = tpl.resolution;
 
     // Sync orientation UI
-    const btnLand = document.querySelector('[data-orient="landscape"]');
-    const btnPort = document.querySelector('[data-orient="portrait"]');
-    if (btnLand) btnLand.classList.toggle('active', tpl.orientation === 'landscape');
-    if (btnPort) btnPort.classList.toggle('active', tpl.orientation === 'portrait');
-    const playerContainer = $('player-container');
-    if (playerContainer) {
-        playerContainer.className = playerContainer.className.replace(/landscape-mode|portrait-mode/g,'').trim();
-        playerContainer.classList.add(tpl.orientation === 'portrait' ? 'portrait-mode' : 'landscape-mode');
-        playerContainer.style.aspectRatio = tpl.orientation === 'portrait' ? '9/16' : '16/9';
-    }
+    document.querySelectorAll('.orient-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.orient === videoOrientation);
+    });
+    if (typeof applyOrientationUI === 'function') applyOrientationUI(videoOrientation);
 
     // Apply intro if template has one
     if (tpl.intro) {
@@ -3083,6 +3162,120 @@ txtCards.forEach(card => {
 ══════════════════════════════════════════════════ */
 
 /** Create a fresh entry with sensible defaults */
+/* ══════════════════════════════════════════════════
+   TITLE TEMPLATES – 4 pre-designed Vietnamese title styles
+══════════════════════════════════════════════════ */
+const TITLE_TEMPLATES = [
+    {
+        name    : 'Vàng Kim',
+        emoji   : '✨',
+        desc    : 'Gradient vàng sang trọng',
+        previewBg : 'linear-gradient(135deg,#1a1200,#3d2900)',
+        previewColor: '#FFD700',
+        previewText : 'TIÊU ĐỀ',
+        entries : [
+            { text:'TIÊU ĐỀ CHÍNH', startSec:0,   endSec:6,
+              color:'#FFD700', gradient:'#FFE500|#FF7C00',
+              size:'large',  position:'center', effect:'glow',
+              bgBand:'rgba(0,0,0,0.48)' },
+            { text:'✦ Thêm dòng phụ vào đây ✦', startSec:1.5, endSec:6,
+              color:'#FFE8A0', size:'small', position:'bottom', effect:'faderise' }
+        ]
+    },
+    {
+        name    : 'Đại Dương',
+        emoji   : '🌊',
+        desc    : 'Xanh biển đại dương',
+        previewBg   : 'linear-gradient(135deg,#000d1a,#001f3f)',
+        previewColor: '#00D4FF',
+        previewText : 'TIÊU ĐỀ',
+        entries : [
+            { text:'TIÊU ĐỀ CHÍNH', startSec:0,   endSec:6,
+              color:'#00D4FF', gradient:'#00E5FF|#0055FF',
+              size:'large',  position:'center', effect:'faderise',
+              bgBand:'rgba(0,15,50,0.55)' },
+            { text:'✦ Thêm dòng phụ vào đây ✦', startSec:1.5, endSec:6,
+              color:'#B3EEFF', size:'small', position:'bottom', effect:'slideleft' }
+        ]
+    },
+    {
+        name    : 'Hoa Đào',
+        emoji   : '🌸',
+        desc    : 'Hồng rực rỡ, lãng mạn',
+        previewBg   : 'linear-gradient(135deg,#1a0010,#2d0020)',
+        previewColor: '#FF6BB5',
+        previewText : 'TIÊU ĐỀ',
+        entries : [
+            { text:'TIÊU ĐỀ CHÍNH', startSec:0,   endSec:6,
+              color:'#FF6BB5', gradient:'#FF3CAC|#FF6B6B',
+              size:'large',  position:'center', effect:'glow',
+              bgBand:'rgba(60,0,30,0.48)' },
+            { text:'✦ Thêm dòng phụ vào đây ✦', startSec:1.5, endSec:6,
+              color:'#FFD6EC', size:'small', position:'bottom', effect:'typewriter' }
+        ]
+    },
+    {
+        name    : 'Ngọc Lục',
+        emoji   : '🍃',
+        desc    : 'Xanh ngọc tươi mát',
+        previewBg   : 'linear-gradient(135deg,#001208,#001a0f)',
+        previewColor: '#00E676',
+        previewText : 'TIÊU ĐỀ',
+        entries : [
+            { text:'TIÊU ĐỀ CHÍNH', startSec:0,   endSec:6,
+              color:'#00E676', gradient:'#00C853|#00E5CC',
+              size:'large',  position:'center', effect:'faderise',
+              bgBand:'rgba(0,30,15,0.50)' },
+            { text:'✦ Thêm dòng phụ vào đây ✦', startSec:1.5, endSec:6,
+              color:'#C8F5E0', size:'small', position:'bottom', effect:'slideleft' }
+        ]
+    }
+];
+
+/* Build title template picker cards */
+(function buildTitleTplGrid() {
+    const grid = document.getElementById('title-tpl-grid');
+    if (!grid) return;
+    TITLE_TEMPLATES.forEach((tpl, idx) => {
+        const card = document.createElement('button');
+        card.className = 'ttpl-card';
+        card.dataset.tplIdx = idx;
+        card.innerHTML = `
+            <div class="ttpl-preview" style="background:${tpl.previewBg};color:${tpl.previewColor};text-shadow:0 0 10px ${tpl.previewColor},0 1px 3px rgba(0,0,0,.7)">
+                ${tpl.emoji} ${tpl.previewText}
+            </div>
+            <div class="ttpl-label">${tpl.name}</div>`;
+        card.title = tpl.desc;
+        card.addEventListener('click', () => {
+            // Insert template entries at the beginning (time 0)
+            const newEntries = tpl.entries.map(e => ({
+                id        : ++_entryIdSeq,
+                text      : e.text,
+                startSec  : e.startSec,
+                endSec    : e.endSec,
+                color     : e.color,
+                gradient  : e.gradient || null,
+                bgBand    : e.bgBand   || null,
+                size      : e.size,
+                position  : e.position,
+                effect    : e.effect
+            }));
+            // Prepend, then sort
+            textEntries.unshift(...newEntries);
+            textEntries.sort((a, b) => a.startSec - b.startSec);
+            // Enable text overlay
+            if (!textEnabled) {
+                textEnabled = true;
+                const cb = $('text-enabled');
+                if (cb) { cb.checked = true; }
+            }
+            renderEntriesList();
+            showToast(`✅ Đã chèn mẫu "${tpl.name}" · Sửa nội dung bên dưới`);
+        });
+        grid.appendChild(card);
+    });
+})();
+
 function makeEntry(overrides = {}) {
     // Use reduce instead of Math.max(...spread) — safe with any array size
     const lastEnd = textEntries.length
@@ -3992,116 +4185,206 @@ function renderTextEntriesAtTime(c, elapsedSec, W, H, entries) {
 
 function renderOneTextEntry(c, entry, elapsedSec, W, H) {
     const { startSec, endSec, text, color, size, position, effect } = entry;
+    const gradient = entry.gradient || null;
+    const bgBand   = entry.bgBand   || null;
 
-        const span    = Math.max(endSec - startSec, 0.1);
-        const raw_t   = (elapsedSec - startSec) / span; // 0 → 1 across full window
-        const t       = Math.max(0, Math.min(1, raw_t));
+    const span  = Math.max(endSec - startSec, 0.1);
+    const raw_t = (elapsedSec - startSec) / span;
+    const t     = Math.max(0, Math.min(1, raw_t));
 
-        // Phase breakdown: entrance 0→0.15, hold 0.15→0.85, exit 0.85→1
-        const PHASE_IN  = 0.15;
-        const PHASE_OUT = 0.85;
-        let enterT = 1, alpha = 1;
+    // Phase breakdown: entrance 0→0.15, hold 0.15→0.85, exit 0.85→1
+    const PHASE_IN  = 0.15;
+    const PHASE_OUT = 0.85;
+    let enterT = 1, alpha = 1;
+    if (t <= PHASE_IN) {
+        enterT = t / PHASE_IN;
+        alpha  = enterT;
+    } else if (t >= PHASE_OUT) {
+        alpha  = 1 - (t - PHASE_OUT) / (1 - PHASE_OUT);
+    }
+    alpha = Math.max(0, Math.min(1, alpha));
 
-        if (t <= PHASE_IN) {
-            enterT = t / PHASE_IN;           // 0→1 during entrance
-            alpha  = enterT;                 // base fade-in
-        } else if (t >= PHASE_OUT) {
-            alpha  = 1 - (t - PHASE_OUT) / (1 - PHASE_OUT); // fade-out
-        }
+    // Font sizes keyed to canvas width
+    const sizeMap = { small: 0.026, medium: 0.036, large: 0.048 };
+    const fs   = Math.round(W * (sizeMap[size] || 0.036));
+    const maxW = W * 0.86;
+    const cx   = W / 2;  // horizontal center in canvas coords
 
-        // Font sizes keyed to canvas width
-        const sizeMap = { small: 0.026, medium: 0.036, large: 0.048 };
-        const fs      = Math.round(W * (sizeMap[size] || 0.036));
-        const maxW    = W * 0.86;
-        const x       = W / 2;
+    // Vertical base Y (baseline)
+    const pad = Math.round(W * 0.03);
+    let cy;
+    if      (position === 'top')    cy = pad + fs;
+    else if (position === 'center') cy = H / 2 + fs * 0.4;
+    else                            cy = H - pad - fs * 0.2;
 
-        // Vertical base Y
-        const pad = Math.round(W * 0.03);
-        let y;
-        if      (position === 'top')    y = pad + fs;
-        else if (position === 'center') y = H / 2 + fs * 0.4;
-        else                            y = H - pad - fs * 0.2;
-
-        // ── Per-effect entrance transform ──
-        let offX = 0, offY = 0, scaleV = 1, blurV = 0;
-
-        switch (effect) {
-            case 'typewriter': {
-                // Clip reveal: expose text L→R proportional to enterT
-                const revealW = (t <= PHASE_IN ? enterT : 1) * maxW;
-                c.save();
-                c.beginPath();
-                c.rect(x - maxW / 2, y - fs - 2, revealW, fs + 8);
-                c.clip();
-                c.globalAlpha = alpha;
-                drawTextLine(c, text, x, y, color, fs, maxW);
-                // Blinking cursor
-                if (t < PHASE_IN) {
-                    c.fillStyle = color;
-                    c.globalAlpha = (Math.sin(Date.now() * 0.015) > 0 ? 0.9 : 0) * alpha;
-                    c.fillRect(x - maxW/2 + revealW + 2, y - fs, 3, fs + 2);
-                }
-                c.restore();
-                return; // drawn inside clip, skip generic path
-            }
-            case 'faderise':
-                offY = t <= PHASE_IN ? (1 - enterT) * fs * 0.7 : 0;
-                break;
-            case 'slideleft':
-                offX = t <= PHASE_IN ? (1 - Math.min(enterT / 0.7, 1)) * fs * 2 : 0;
-                alpha = t <= PHASE_IN ? Math.min(enterT / 0.4, 1) : alpha;
-                break;
-            case 'glow':
-                blurV   = t <= PHASE_IN ? (1 - enterT) * 20 : 0;
-                scaleV  = t <= PHASE_IN ? 0.88 + enterT * 0.12 : 1;
-                break;
-        }
-
+    // ── Background band (for title templates) ──
+    if (bgBand) {
+        const bh = fs * 2.0, bw = W * 0.94;
+        const bx = cx - bw / 2, by = cy - fs * 1.3;
+        const r  = 12;
         c.save();
-        c.globalAlpha = alpha;
-        c.translate(x + offX, y + offY);
-        if (scaleV !== 1)  c.scale(scaleV, scaleV);
-        if (blurV > 0)     c.filter = `blur(${blurV.toFixed(1)}px)`;
-        drawTextLine(c, text, 0, 0, color, fs, maxW);
+        c.globalAlpha = alpha * 0.70;
+        c.fillStyle   = bgBand;
+        c.beginPath();
+        c.moveTo(bx + r, by);
+        c.lineTo(bx + bw - r, by);
+        c.quadraticCurveTo(bx + bw, by,      bx + bw, by + r);
+        c.lineTo(bx + bw,      by + bh - r);
+        c.quadraticCurveTo(bx + bw, by + bh, bx + bw - r, by + bh);
+        c.lineTo(bx + r,       by + bh);
+        c.quadraticCurveTo(bx, by + bh,      bx, by + bh - r);
+        c.lineTo(bx,           by + r);
+        c.quadraticCurveTo(bx, by,            bx + r, by);
+        c.closePath();
+        c.fill();
         c.restore();
+    }
+
+    // ── Per-effect entrance offsets ──
+    let offX = 0, offY = 0, scaleV = 1, shadowBlurV = 0;
+
+    switch (effect) {
+        case 'typewriter': {
+            // Clip-reveal L→R
+            const revealW = (t <= PHASE_IN ? enterT : 1) * maxW;
+            c.save();
+            c.beginPath();
+            c.rect(cx - maxW / 2, cy - fs - 4, revealW, fs + 10);
+            c.clip();
+            c.globalAlpha = alpha;
+            drawTextLine(c, text, cx, cy, color, fs, maxW, gradient);
+            // Blinking cursor during entrance
+            if (t < PHASE_IN) {
+                c.fillStyle   = color;
+                c.globalAlpha = (Math.sin(Date.now() * 0.015) > 0 ? 0.9 : 0) * alpha;
+                c.fillRect(cx - maxW / 2 + revealW + 2, cy - fs, 3, fs + 2);
+            }
+            c.restore();
+            return;
+        }
+        case 'faderise':
+            offY = t <= PHASE_IN ? (1 - enterT) * fs * 0.7 : 0;
+            break;
+        case 'slideleft':
+            offX  = t <= PHASE_IN ? (1 - Math.min(enterT / 0.7, 1)) * fs * 2 : 0;
+            alpha = t <= PHASE_IN ? Math.min(enterT / 0.4, 1) : alpha;
+            break;
+        case 'glow':
+            shadowBlurV = t <= PHASE_IN ? (1 - enterT) * 28 : 0;
+            scaleV      = t <= PHASE_IN ? 0.88 + enterT * 0.12 : 1;
+            break;
+    }
+
+    const tx = cx + offX;  // final canvas X for this draw
+    const ty = cy + offY;  // final canvas Y
+
+    // ── Bloom glow halo using shadowBlur (gradient entries only) ──
+    if (gradient) {
+        c.save();
+        c.translate(tx, ty);
+        if (scaleV !== 1) c.scale(scaleV, scaleV);
+        // outer soft halo
+        c.globalAlpha  = alpha * 0.22;
+        c.shadowColor  = color;
+        c.shadowBlur   = 32;
+        c.shadowOffsetX = 0;
+        c.shadowOffsetY = 0;
+        drawTextLine(c, text, 0, 0, color, fs, maxW, gradient);
+        // inner tighter glow
+        c.globalAlpha = alpha * 0.35;
+        c.shadowBlur  = 12;
+        drawTextLine(c, text, 0, 0, color, fs, maxW, gradient);
+        c.restore();
+    }
+
+    // ── Main crisp text draw (no shadow leak) ──
+    c.save();
+    c.globalAlpha   = alpha;
+    c.shadowBlur    = shadowBlurV;    // only non-zero for 'glow' during entrance
+    c.shadowColor   = shadowBlurV > 0 ? color : 'transparent';
+    c.shadowOffsetX = 0;
+    c.shadowOffsetY = 0;
+    c.translate(tx, ty);
+    if (scaleV !== 1) c.scale(scaleV, scaleV);
+    drawTextLine(c, text, 0, 0, color, fs, maxW, gradient);
+    c.restore();
 }
 
-/** Stroke + fill a single text line for contrast on any background */
-function drawTextLine(c, text, x, y, fillColor, size, maxW) {
-    c.font        = `bold ${size}px 'Segoe UI', Arial, sans-serif`;
-    c.lineWidth   = size * 0.17;
-    c.strokeStyle = 'rgba(0,0,0,0.72)';
-    c.lineJoin    = 'round';
+/** Stroke + fill a single text line. gradSpec='#c1|#c2' for horizontal gradient. */
+function drawTextLine(c, text, x, y, fillColor, size, maxW, gradSpec) {
+    c.font         = `bold ${size}px 'Segoe UI', Arial, sans-serif`;
     c.textBaseline = 'alphabetic';
     c.textAlign    = 'center';
+    c.lineJoin     = 'round';
+
+    // Build fill (solid or gradient)
+    let fillVal = fillColor;
+    if (gradSpec) {
+        const [gc1, gc2] = gradSpec.split('|');
+        const gr = c.createLinearGradient(x - maxW / 2, 0, x + maxW / 2, 0);
+        gr.addColorStop(0, gc1);
+        gr.addColorStop(1, gc2);
+        fillVal = gr;
+    }
+
+    // Dark stroke for readability on any background
+    c.lineWidth   = size * 0.14;
+    c.strokeStyle = 'rgba(0,0,0,0.8)';
     c.strokeText(text, x, y, maxW);
-    c.fillStyle   = fillColor;
+
+    // Fill on top
+    c.fillStyle = fillVal;
     c.fillText(text, x, y, maxW);
 }
 
 /* ══════════════════════════════════════════════════
    VIDEO ORIENTATION
 ══════════════════════════════════════════════════ */
+function applyOrientationUI(orient) {
+    const allModes = ['landscape-mode','portrait-mode','a4-mode','square-mode'];
+    allModes.forEach(m => playerCont.classList.remove(m));
+    const resVal = $('resolution')?.value || '1080p';
+    const base   = resVal === '1440p' ? 1440 : resVal === '1080p' ? 1080 : 720;
+
+    if (orient === 'portrait') {
+        playerCont.classList.add('portrait-mode');
+        playerCont.style.aspectRatio = '9/16';
+        const W = base, H = base === 720 ? 1280 : base * 16/9 | 0;
+        orientHint.innerHTML = '📱 Video dọc – tối ưu TikTok, Reels, YouTube Shorts';
+        orientHint.className = 'text-[9px] text-pink-500 mt-1 font-medium';
+    } else if (orient === 'a4') {
+        playerCont.classList.add('a4-mode');
+        playerCont.style.aspectRatio = '210/297';
+        const W = base, H = Math.round(base * 297 / 210);
+        orientHint.innerHTML = `📄 Khổ A4 (${W}×${H}) – phù hợp in ấn & album ảnh`;
+        orientHint.className = 'text-[9px] text-emerald-600 mt-1 font-medium';
+    } else if (orient === 'square') {
+        playerCont.classList.add('square-mode');
+        playerCont.style.aspectRatio = '1/1';
+        orientHint.innerHTML = `⬛ Vuông (${base}×${base}) – tối ưu Instagram, Facebook`;
+        orientHint.className = 'text-[9px] text-amber-600 mt-1 font-medium';
+    } else {
+        playerCont.classList.add('landscape-mode');
+        playerCont.style.aspectRatio = '16/9';
+        const W = base === 720 ? 1280 : base === 1080 ? 1920 : 2560;
+        const H = base;
+        orientHint.innerHTML = `ℹ️ Video ngang (${W}×${H}) – phù hợp YouTube & màn hình rộng`;
+        orientHint.className = 'text-[9px] text-indigo-500 mt-1 font-medium';
+    }
+}
+
 orientBtns.forEach(btn => {
     btn.addEventListener('click', () => {
         orientBtns.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         videoOrientation = btn.dataset.orient;
-
-        if (videoOrientation === 'portrait') {
-            playerCont.classList.remove('landscape-mode');
-            playerCont.classList.add('portrait-mode');
-            playerCont.style.aspectRatio = '9/16';
-            orientHint.textContent = '📱 Video dọc (1080×1920) – tối ưu TikTok, Reels, YouTube Shorts';
-            orientHint.className = 'text-[10px] text-pink-500 mt-2 font-medium';
-        } else {
-            playerCont.classList.remove('portrait-mode');
-            playerCont.classList.add('landscape-mode');
-            playerCont.style.aspectRatio = '16/9';
-            orientHint.textContent = 'ℹ️ Video ngang (1920×1080) – phù hợp YouTube & màn hình rộng';
-            orientHint.className = 'text-[10px] text-indigo-500 mt-2 font-medium';
-        }
+        applyOrientationUI(videoOrientation);
     });
+});
+
+// Also refresh hint when resolution changes
+document.getElementById('resolution')?.addEventListener('change', () => {
+    applyOrientationUI(videoOrientation);
 });
 
 /* ══════════════════════════════════════════════════
@@ -5235,12 +5518,24 @@ generateBtn.addEventListener('click', async () => {
     try {
         // ── Resolution & Orientation ──
         const resVal = $('resolution').value;
-        let W = 1280, H = 720;
-        if (resVal === '1080p') { W = 1920; H = 1080; }
-        if (resVal === '1440p') { W = 2560; H = 1440; }
+        const baseRes = resVal === '1440p' ? 1440 : resVal === '1080p' ? 1080 : 720;
+        let W, H;
 
-        // Swap dimensions for portrait
-        if (videoOrientation === 'portrait') { [W, H] = [H, W]; }
+        if (videoOrientation === 'square') {
+            W = H = baseRes;
+        } else if (videoOrientation === 'a4') {
+            // A4 portrait ratio: 210 × 297 mm (1:√2)
+            W = baseRes;
+            H = Math.round(baseRes * 297 / 210);
+        } else if (videoOrientation === 'portrait') {
+            // 9:16
+            H = baseRes === 720 ? 1280 : baseRes === 1080 ? 1920 : 2560;
+            W = baseRes;
+        } else {
+            // landscape 16:9
+            W = baseRes === 720 ? 1280 : baseRes === 1080 ? 1920 : 2560;
+            H = baseRes;
+        }
 
         canvas.width  = W;
         canvas.height = H;
@@ -5320,7 +5615,10 @@ generateBtn.addEventListener('click', async () => {
             const sizeStr = blob.size > 1e6
                 ? `${(blob.size/1024/1024).toFixed(2)} MB`
                 : `${(blob.size/1024).toFixed(0)} KB`;
-            const orient  = videoOrientation === 'portrait' ? '9:16 Dọc' : '16:9 Ngang';
+            const orient  = videoOrientation === 'portrait' ? '9:16 Dọc'
+                          : videoOrientation === 'a4'       ? 'A4 Dọc'
+                          : videoOrientation === 'square'   ? '1:1 Vuông'
+                          :                                   '16:9 Ngang';
             videoMeta.textContent = `Định dạng: ${ext.toUpperCase()} · ${sizeStr} · ${W}×${H} · ${orient}`;
 
             generatingUi.classList.add('hidden');
